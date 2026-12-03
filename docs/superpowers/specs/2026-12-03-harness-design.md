@@ -1,0 +1,272 @@
+# Development Harness: Design
+
+**Date:** 2026-12-03
+**Status:** Draft
+
+## Purpose
+
+How this repo is built with Claude Code: what Claude is told, what is enforced no matter
+what Claude decides, and where a human reviews the work. The product design is in
+`2026-12-03-email-extraction-design.md`.
+
+**Principles:**
+
+- **Guidance vs. enforcement.** CLAUDE.md, rules, and skills are guidance: Claude reads
+  them and may decide one doesn't apply. Anything that must always (or never) happen is
+  enforced by permission rules, hooks, git hooks, or CI.
+- **A plan before code.** Every change starts from an issue and a written spec or plan.
+- **Humans review what the AI produces.** Every commit and every PR has a human checkpoint.
+- **Add rules in response to observed failures, not imagined ones.** The harness starts
+  small and grows only when a failure shows it needs to.
+
+**Sources (checked 2026-12-03):** the Claude Code docs at code.claude.com (best practices,
+memory, settings reference, MCP) and the Claude Code changelog through v2.1.335.
+
+## Decisions
+
+### H1. Superpowers as the workflow backbone, kept lean
+
+**The workflow for every issue:**
+
+1. `/kickoff-issue EXT-12`: branch, YouTrack status, check the issue still matches the
+   code, find the spec (H4).
+2. Superpowers brainstorming → a spec in `docs/superpowers/specs/`.
+3. Superpowers writing-plans → a task-by-task plan.
+4. Superpowers subagent-driven-development, with test-driven development for each task.
+5. `/open-pr`: tests, AI code review, PR with review notes (H4).
+6. A human reviews and merges.
+
+**Components:**
+
+1. **Superpowers plugin:** brainstorming, writing-plans, TDD, subagent-driven execution,
+   verification before completion.
+2. **YouTrack MCP** in `.mcp.json`.
+3. **Three project skills** (H4).
+4. **A short CLAUDE.md** plus one path-scoped rules file (H5).
+5. **Permission rules and hooks** (H3, H6, H8).
+6. **One custom reviewer agent** for LLM-integration code, read-only (`tools: Read, Grep,
+   Glob`). Planned.
+7. **Built-in `/code-review` and `/security-review`** before each PR.
+
+**Alternatives considered:**
+
+- GSD: built for long autonomous sessions, and token-heavy.
+- BMAD: built around multi-role agent teams, which is more than a single service needs.
+- Spec Kit: the strongest option for an enterprise rollout, since it works with any coding
+  agent. Worth revisiting for a multi-team setting.
+
+**Why Superpowers:** its skills enforce the habits that matter most here: design before
+code, tests before implementation, and evidence before claiming something is done.
+
+### H2. Specs live in git; YouTrack holds status
+
+- **YouTrack** has the what and why, priority, status, acceptance criteria, and a link to
+  the spec.
+- **`docs/superpowers/specs/`** has the detailed design. It's versioned and reviewed
+  through PRs.
+- **Each PR** references the issue, includes any spec changes, and closes the issue when
+  merged.
+- **Why:** issue trackers don't version their content. A spec that lives only in the
+  tracker drifts away from the code.
+
+### H3. Enforcement layers: the commit is the gate, and each check runs in one place
+
+| Layer | What runs | What it protects |
+|---|---|---|
+| Git pre-commit (pre-commit framework) | ruff check + format, detect-secrets, the golden-set PII check (H8), fast tests (mocked LLM); a `commit-msg` check for a Conventional Commits subject and, on `ext-*` branches, a `Refs: EXT-n` trailer (H7) | The repo, from anyone, human or AI |
+| Claude permission rules | `ask` before every `git commit` (H6); `deny` reading `.env` and secrets on the command line (H8) | Unreviewed commits; secrets entering Claude's context |
+| Claude `PreToolUse` hook | Blocks Edit/Write on `evals/golden/*.expected.json`, `.env*`, and `evals/thresholds.yaml`; blocks `git commit --no-verify` | The agent "fixing" a test by changing the expected answer, or skipping the commit gate |
+| Claude `SessionStart` hook | Adds the current branch and its YouTrack issue ID to the session context | Starting work without knowing which issue it belongs to |
+| CI on PR | The full test suite | The authoritative check; nobody can skip it |
+| Eval gate (design D6) | Golden evals with real model calls | Prod |
+
+**How the PreToolUse hook works:**
+
+- It's a script registered in the committed `.claude/settings.json`.
+- It reads the tool call as JSON from stdin. To block a call, it exits with code 2 and
+  writes to stderr why the call was blocked and what to do instead. For example: "fix the
+  code; if the expected answer is wrong, stop and tell the user."
+- A `deny` rule alone would block the edit, but the hook also gives Claude that
+  explanation.
+- **The Bash loophole:** the agent could still change a file with a shell command like
+  `sed -i`. The backstop is a CI job that fails when a PR changes `*.expected.json` without
+  a `golden-update` label.
+
+**Keep the fast tests under about 10 seconds.** If the commit gate gets slow, people start
+skipping it.
+
+**Considered: a `Stop` hook that runs tests before Claude can end its turn.** The docs
+recommend this pattern for "checks pass before Claude finishes." We use the commit gate
+instead: Superpowers commits after every task, so the pre-commit hook already runs the
+checks at the point where work enters the repo, and running them again at every turn
+would duplicate it. Revisit if Claude reports "done" while tests fail. If added, it should
+check `stop_hook_active` so it doesn't re-block after a retry (Claude Code also caps
+repeated blocks, configurable with `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`), and run only when
+`.py` files changed.
+
+### H4. Project skills: three, all started only by the user
+
+| Skill | Purpose |
+|---|---|
+| `kickoff-issue` | Reads the issue, creates the branch, sets the issue to In Progress, checks the issue still matches the code, finds its spec, then hands off to Superpowers |
+| `open-pr` | Runs the tests, runs code review, opens a PR into `main` with a "Review notes" section, then moves the issue to In Review and adds a comment |
+| `launch-dev-server` | Starts uvicorn with `nohup` so it survives Claude Code's cleanup of background processes |
+
+- `kickoff-issue` and `open-pr` mark the start and end of each issue. Superpowers covers
+  everything in between.
+- Both have `disable-model-invocation: true`, because they create branches, PRs, and
+  YouTrack updates. Only the user can start them.
+- `open-pr` reviews the diff itself and treats claims in commit messages or the plan as
+  statements to verify, not facts. It reports gaps that affect correctness and skips
+  style: a reviewer asked to find problems always finds something.
+- The PR's "Review notes" section records which AI review findings were fixed or
+  rejected, and why. That's the record that AI suggestions get reviewed before they're
+  accepted.
+- **Not built yet:** `run-evals`, until the eval harness exists. Superpowers'
+  writing-skills process recommends pressure-testing new skills with subagents first.
+  These skills only run when the user starts them, so the first real issue is their test.
+
+### H5. CLAUDE.md: short, and only what Claude can't see
+
+**Shape:** about 30 lines under `# Commands`, `# Workflow`, `# Conventions`, `# Gotchas`,
+following the structure in the Claude Code best-practices docs.
+
+**What goes where:**
+
+| Kind of instruction | Where it lives | Why |
+|---|---|---|
+| Commands, decisions not visible in code, misleading spots | `CLAUDE.md` | Loaded every session, so it holds only what applies to every task |
+| Rules that must never be broken | Permission rules and hooks (H3) | CLAUDE.md is guidance Claude may decide doesn't apply; settings and hooks always apply |
+| Rules for one area of the code | `.claude/rules/*.md` with `paths:` | Load only when Claude works in those files. `agent.md` covers untrusted email content in `extractor/**` |
+| Multi-step procedures | Skills (H4) | Load only when used |
+| Personal preferences | `CLAUDE.local.md` (gitignored) | Not shared with the team |
+
+**Left out on purpose:** architecture and file layout (Claude reads the repo), model
+routing for subagents, a list of the hooks (a blocked call explains itself), IMPORTANT or
+ALL CAPS emphasis (current models over-apply it), and runbooks.
+
+**How it grows:** add a line only after correcting Claude on the same thing twice. Auto
+memory doesn't replace this: it's per person and per machine, so team rules still go in
+CLAUDE.md. Run `/doctor` to suggest cuts and `/doctor prompt-audit` to catch instructions
+that contradict each other or point at files that no longer exist. Confirm the file
+loaded with `/context all`.
+
+**Still to add once the code exists:** the verification command. The docs call the check
+command "the single most useful line in your CLAUDE.md." The fast tests mock the LLM, so
+they can't verify extraction. Phase 3 adds a one-email golden check, and its command goes
+in CLAUDE.md.
+
+### H6. Every commit is a human review checkpoint
+
+- **Chose:** approve each commit. Claude shows the diff summary and the fast-test result,
+  and a human approves before the commit runs.
+- **Enforced by:** a `permissions.ask` rule on `Bash(git commit:*)` in
+  `.claude/settings.json`, so it doesn't depend on Claude following CLAUDE.md. The
+  CLAUDE.md line only says what to show at the prompt.
+- **Holds in auto mode:** per the docs, even `bypassPermissions` "approves everything your
+  deny and ask rules don't cover." A spoken "don't commit until I've reviewed" would be
+  weaker: the classifier can lose it when the conversation is compacted.
+- **Rejected:** reviewing only at the PR. It fits Superpowers' commit-per-task flow more
+  smoothly, but a large PR invites approving work in bulk without reading it.
+- **Cost:** one approval per Superpowers task. Acceptable, since tasks are small.
+- **Known tension:** Superpowers' subagent-driven-development commits after each task. The
+  ask rule settles it the same way every time.
+- **To verify on first use:** that the ask rule also prompts for commits made by
+  subagents, which run in the background by default. If it doesn't, fall back to a
+  PreToolUse hook on `git commit`.
+
+### H7. The repo's git conventions replace Claude Code's built-in ones
+
+- `.claude/settings.json` sets `includeGitInstructions: false` and
+  `attribution.commit: "Co-authored-by: Claude"`.
+- **Why:** the memory docs say that when CLAUDE.md sets commit or PR rules, the built-in
+  ones should be turned off so the two don't compete. Otherwise Claude Code's default
+  `Co-Authored-By: <model>` trailer conflicts with the repo's convention.
+- **Tradeoff:** this also drops the git status snapshot at session start. The SessionStart
+  hook (H3) adds back the branch and issue ID.
+
+**Commit message format** (in CLAUDE.md, since the built-in instructions are off):
+
+```
+<type>(<scope>): <imperative summary>
+
+<why this change was made>
+
+- <a decision a reviewer should notice>
+- <another decision>
+
+Refs: EXT-12
+Co-authored-by: Claude
+```
+
+- **Type:** `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `style`, `ci`, `perf`.
+- **Subject:** 50 characters or fewer, 72 at most. One intent; the details go in the
+  body.
+- **Scope:** one word for the area, never the issue ID. Git's own guidance puts issue
+  references in the body; a `Refs:` trailer keeps the subject readable and still links
+  the commit to the issue.
+- **Body:** why the change was made, then bullets a reviewer can scan. The diff already
+  shows what changed; the message records what the diff can't. File paths lead a bullet
+  only when a commit spans several files with separate changes.
+- **`Refs:`** is required on `ext-*` issue branches and omitted on commits with no issue
+  (such as this initial setup).
+- **Enforcement:** the mechanical parts are checked by a `commit-msg` git hook (H3):
+  subject shape, subject length (fails over 72 characters, warns over 50), and `Refs:`
+  on issue branches. Wording quality is left to review.
+- **To verify on first use:** that `attribution.commit` and the trailer in the format
+  don't produce the `Co-authored-by` line twice. If they do, drop it from one of them.
+- **Not a `/commit` skill:** the approval step is the `ask` rule (H6) and the format is
+  six lines, so a skill would add a procedure without adding enforcement.
+
+### H8. Secrets and PII
+
+Secrets never enter Claude's context, and the commit is where anything becomes public.
+
+**Secrets:**
+
+| Risk | Control | Layer |
+|---|---|---|
+| Claude reads `.env` | `deny: Read(./.env)`, `Read(./.env.*)`. Deny rules hold in every permission mode and also cover `cat .env` | Enforced (settings) |
+| A secret typed on the command line is saved as an "always allow" rule in `settings.local.json` | `deny` rules for `PGPASSWORD=*`, `API_KEY=*`, `SECRET=*`, and AWS keys; a CLAUDE.md gotcha pointing to `.env` and `railway run` | Enforced + guidance |
+| A secret is committed | `.gitignore` for `.env*` and `settings.local.json`; `detect-secrets` in pre-commit (H3); CI | Enforced |
+| The YouTrack token in a committed file | `.mcp.json` uses `${YOUTRACK_URL}` and `${YOUTRACK_TOKEN}` from the shell environment | Enforced by design |
+| Prod keys reachable from staging or CI | GitHub Environment secrets released only after the manual prod approval (design D6); separate Railway variables per environment | Enforced (phase 5) |
+
+**PII:**
+
+| Risk | Control | Layer |
+|---|---|---|
+| Real emails committed | Synthetic golden set only (design D5); CLAUDE.md gotcha | Guidance |
+| Same, enforced | A pre-commit and CI check that fails if `evals/golden/` contains an email address outside `example.com` or mail-provider header fields. `detect-secrets` doesn't catch PII. Built with the golden set. | Enforced (phase 3) |
+| Email content in logs | `.claude/rules/agent.md`: log IDs, timings, and field names, never bodies or personal fields | Guidance, checked in review |
+| Eval reports with email content committed | `evals/reports/` is gitignored | Enforced |
+| Email content sent to third parties | Only the model provider sees it; no third-party tracing. In an enterprise setting, use a zero-retention agreement. | Design |
+
+**Prompt injection:** covered by design D1 and `.claude/rules/agent.md`. Email text is
+data, never a tool argument; the server sets scope.
+
+### H9. A self-contained harness
+
+Everything the harness needs is in the repo, so a clone behaves the same for anyone:
+
+- `.claude/settings.json`: permissions, git attribution, and the Superpowers plugin with
+  its marketplace (a clone prompts to install it).
+- `.mcp.json`: YouTrack, with credentials from environment variables.
+- `CLAUDE.md`, `.claude/rules/`, `.claude/skills/`.
+- `.gitignore`: covers secrets and personal files without relying on anyone's global git
+  excludes.
+
+**The repo's CLAUDE.md is the only instruction file.** `.claude/settings.json` sets
+`claudeMdExcludes: ["**/.claude/CLAUDE.md"]`, which skips a developer's user-level
+`~/.claude/CLAUDE.md` in this repo. (The pattern would also skip a project
+`.claude/CLAUDE.md`; this repo keeps CLAUDE.md at the root.)
+
+**Personal settings stay personal:** model choice, status line, and terminal
+integrations live at user level. They change how a developer's terminal looks, not what
+the harness does.
+
+**To verify on first session:**
+
+- `/context all` shows only the repo's CLAUDE.md.
+- `claude --setting-sources project,local` (no user settings) still runs the full
+  workflow.
