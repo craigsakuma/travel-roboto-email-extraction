@@ -1,0 +1,18 @@
+# Commands
+- Install: uv sync
+- Fast tests (mocked LLM): uv run pytest -m "not slow"
+- One test file: uv run pytest tests/path/test_file.py -q
+- Lint + format: uv run ruff check --fix . && uv run ruff format .
+- Real-model tests (cost money, need ANTHROPIC_API_KEY and OPENAI_API_KEY): uv run pytest -m slow
+
+# Workflow
+- Issues live in YouTrack project EXT. Specs and plans live in docs/superpowers/.
+
+# Conventions
+- All model calls go through the chat-model factory. Don't import provider SDKs elsewhere,
+  so models stay swappable for evals.
+- The LLM extracts fields; Python assembles the final payload.
+- Prompts are versioned files in prompts/. Add a new version instead of editing an existing one.
+
+# Gotchas
+- evals/golden/ holds synthetic emails only. Never add a real email.
