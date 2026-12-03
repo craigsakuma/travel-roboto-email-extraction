@@ -10,6 +10,14 @@
 - Start an issue with /kickoff-issue and finish with /open-pr.
 - Every commit is a human review checkpoint. Before committing, show the staged diff
   summary and the fast-test result, then wait for the human's approval.
+- Commit messages follow Conventional Commits:
+  - Subject: `<type>(<scope>): <imperative summary>`, lowercase, no period, 50 characters
+    or fewer (72 at most). The scope is one word for the area (graph, evals, api,
+    harness, spec), never the issue ID.
+  - Body: why the change was made, then bullets for the decisions a reviewer should
+    notice. The diff already shows what changed. Start a bullet with a file path only
+    when the commit spans several files with separate changes.
+  - Trailers: `Refs: EXT-12` on an issue branch, then `Co-authored-by: Claude`.
 
 # Conventions
 - All model calls go through the chat-model factory. Don't import provider SDKs elsewhere,

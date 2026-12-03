@@ -1,7 +1,21 @@
 {
+  "includeGitInstructions": false,
+  "attribution": {
+    "commit": "Co-authored-by: Claude"
+  },
   "permissions": {
     "ask": [
       "Bash(git commit:*)"
+    ],
+    "deny": [
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git push --force-with-lease *)",
+      "Bash(git commit --no-verify *)",
+      "Bash(git commit -n *)",
+      "Bash(git add -f *)",
+      "Bash(git add --force *)",
+      "Bash(git config *)"
     ]
   }
 }
