@@ -75,7 +75,7 @@ code, tests before implementation, and evidence before claiming something is don
 |---|---|---|
 | Git pre-commit (pre-commit framework) | ruff check + format, detect-secrets, the golden-set PII check (H8), fast tests (mocked LLM); a `commit-msg` check for a Conventional Commits subject and, on `ext-*` branches, a `Refs: EXT-n` trailer (H7) | The repo, from anyone, human or AI |
 | Claude permission rules | `ask` before every `git commit` (H6); `deny` reading `.env` and secrets on the command line (H8) | Unreviewed commits; secrets entering Claude's context |
-| Claude `PreToolUse` hook | Blocks Edit/Write on `evals/golden/*.expected.json`, `.env*`, and `evals/thresholds.yaml`; blocks `git commit --no-verify` | The agent "fixing" a test by changing the expected answer, or skipping the commit gate |
+| Claude `PreToolUse` hooks | `guard_secrets.py` blocks Bash commands that touch `.env` or put secrets on the command line (H8). A second hook blocks Edit/Write on `evals/golden/*.expected.json` and `evals/thresholds.yaml`, and blocks `git commit --no-verify` | The agent "fixing" a test by changing the expected answer, or skipping the commit gate |
 | Claude `SessionStart` hook | Adds the current branch and its YouTrack issue ID to the session context | Starting work without knowing which issue it belongs to |
 | CI on PR | The full test suite | The authoritative check; nobody can skip it |
 | Eval gate (design D6) | Golden evals with real model calls | Prod |
@@ -226,11 +226,26 @@ Secrets never enter Claude's context, and the commit is where anything becomes p
 
 | Risk | Control | Layer |
 |---|---|---|
-| Claude reads `.env` | `deny: Read(./.env)`, `Read(./.env.*)`. Deny rules hold in every permission mode and also cover `cat .env` | Enforced (settings) |
-| A secret typed on the command line is saved as an "always allow" rule in `settings.local.json` | `deny` rules for `PGPASSWORD=*`, `API_KEY=*`, `SECRET=*`, and AWS keys; a CLAUDE.md gotcha pointing to `.env` and `railway run` | Enforced + guidance |
+| Claude reads `.env` with its file tools | `deny` rules for `.env` and `.env.*` at the root and in any subfolder. Deny rules hold in every permission mode, and also cover shell commands Claude Code recognizes, such as `cat` | Enforced (settings) |
+| Claude reads `.env` through another shell command (`grep`, `source`, an inline script) | The `guard_secrets.py` PreToolUse hook blocks any Bash command that refers to a `.env` file. The committed template is named `env.example` so it stays readable | Enforced (hook) |
+| A secret typed on the command line is saved as an "always allow" rule in `settings.local.json` | The same hook blocks literal values assigned to secret-like names (`*KEY*`, `*TOKEN*`, `*SECRET*`, `*PASSWORD*`, `DATABASE_URL`) in any form, including `export` and `env`, and passwords embedded in URLs. `deny` rules for the project's key names stay as a first layer in case hooks are off. CLAUDE.md points to `.env` and `railway run` | Enforced (hook + settings) + guidance |
 | A secret is committed | `.gitignore` for `.env*` and `settings.local.json`; `detect-secrets` in pre-commit (H3); CI | Enforced |
 | The YouTrack token in a committed file | `.mcp.json` uses `${YOUTRACK_URL}` and `${YOUTRACK_TOKEN}` from the shell environment | Enforced by design |
 | Prod keys reachable from staging or CI | GitHub Environment secrets released only after the manual prod approval (design D6); separate Railway variables per environment | Enforced (phase 5) |
+
+**Why a hook as well as deny rules:** permission rules match command text by prefix, so
+`export API_KEY=...` or a script that opens `.env` itself gets past them. The hook reads
+the whole command. It has its own tests (`tests/harness/`). What it still can't see: a
+program that reads `.env` without naming it on the command line. The app does that by
+design when it loads its settings, which is expected. For an OS-level limit on every
+shell command, enable Claude Code's sandbox, which applies the same `Read` deny rules;
+it's left off for now because it also restricts the network access uv and the model
+calls need.
+
+The hook targets accidental exposure: quotes, globs, and letter case don't hide a
+`.env` path or a secret name, but a deliberately disguised one (built with `printf`,
+for example) can get past any text check. It fails closed: if it can't read its input,
+it blocks.
 
 **PII:**
 

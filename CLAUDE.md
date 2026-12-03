@@ -27,3 +27,7 @@
 
 # Gotchas
 - evals/golden/ holds synthetic emails only. Never add a real email.
+- Secrets come from .env locally and from Railway or GitHub secrets when deployed. Never
+  put one on a command line: an "always allow" approval saves the literal command to
+  .claude/settings.local.json. Use `railway run <cmd>` to get deployed env vars. If you
+  see a literal secret in settings.local.json, say so; it needs rotating and removing.

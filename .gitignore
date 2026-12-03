@@ -1,0 +1,16 @@
+# Secrets: never commit. Keys come from .env locally and from Railway/GitHub in deployed envs.
+# The committed template is env.example (no leading dot), so no exception is needed.
+.env
+.env.*
+
+# Personal Claude Code files: approvals in settings.local.json can hold literal commands,
+# and CLAUDE.local.md holds personal preferences.
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/

@@ -15,7 +15,32 @@
       "Bash(git commit -n *)",
       "Bash(git add -f *)",
       "Bash(git add --force *)",
-      "Bash(git config *)"
+      "Bash(git config *)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*)",
+      "Bash(PGPASSWORD=*)",
+      "Bash(AWS_ACCESS_KEY_ID=*)",
+      "Bash(AWS_SECRET_ACCESS_KEY=*)",
+      "Bash(API_KEY=*)",
+      "Bash(SECRET=*)",
+      "Bash(ANTHROPIC_API_KEY=*)",
+      "Bash(OPENAI_API_KEY=*)",
+      "Bash(YOUTRACK_TOKEN=*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_secrets.py\""
+          }
+        ]
+      }
     ]
   }
 }
