@@ -8,6 +8,8 @@
 # Workflow
 - Issues live in YouTrack project EXT. Specs and plans live in docs/superpowers/.
 - Start an issue with /kickoff-issue and finish with /open-pr.
+- Every commit is a human review checkpoint. Before committing, show the staged diff
+  summary and the fast-test result, then wait for the human's approval.
 
 # Conventions
 - All model calls go through the chat-model factory. Don't import provider SDKs elsewhere,
