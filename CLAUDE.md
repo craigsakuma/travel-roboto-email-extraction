@@ -7,6 +7,7 @@
 
 # Workflow
 - Issues live in YouTrack project EXT. Specs and plans live in docs/superpowers/.
+- Start an issue with /kickoff-issue and finish with /open-pr.
 
 # Conventions
 - All model calls go through the chat-model factory. Don't import provider SDKs elsewhere,
