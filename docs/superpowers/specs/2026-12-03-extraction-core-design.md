@@ -8,8 +8,9 @@
 
 The extraction core turns one email's text into structured bookings, or rejects it. It is
 the LangGraph graph from D2, with the coordinator from D3 and the guardrails from D1. This
-spec fixes what EXT-8, EXT-9, EXT-10 and EXT-14 are planned from: the booking fields, the result
-shape, the graph, the model tiers, the guardrail values, and the mocked-LLM test cases.
+spec fixes what EXT-8, EXT-9, EXT-10 and EXT-14 are planned from: the booking fields, the
+result shape, the graph, the model tiers, the guardrail values, and the mocked-LLM test
+cases.
 
 **Input:** the email as plain text (subject and body). Turning a Mailgun JSON payload into
 that text belongs to the service (phase 4). **Output:** an `ExtractionResult` (C5).

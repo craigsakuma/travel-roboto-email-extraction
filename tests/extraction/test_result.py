@@ -73,6 +73,13 @@ def test_r6_error_without_bookings_or_category_is_valid():
     assert result.outcome == Outcome.ERROR
 
 
+def test_r14_error_with_bookings_fails():
+    with pytest.raises(ValidationError):
+        ExtractionResult(
+            outcome=Outcome.ERROR, rejection_category=None, bookings=[FLIGHT], issues=[]
+        )
+
+
 def test_r7_one_flight_is_extracted():
     result = assemble_result([FLIGHT], [], [BookingType.FLIGHT])
     assert result.outcome == Outcome.EXTRACTED

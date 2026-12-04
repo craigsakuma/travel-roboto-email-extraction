@@ -121,6 +121,7 @@ function turns the cleaned bookings into an `ExtractionResult` (C5). No LLM, no 
 | R4 | `extracted` with a category | Validation error |
 | R5 | `extracted` with zero bookings | Validation error |
 | R6 | `error`, no bookings, no category | Valid |
+| R14 | `error` with one booking | Validation error (C8: partial results are discarded) |
 
 `assemble_result`:
 

@@ -55,6 +55,8 @@ class ExtractionResult(BaseModel):
             raise ValueError("only a rejected result may have a rejection_category")
         if self.outcome == Outcome.EXTRACTED and not self.bookings:
             raise ValueError("an extracted result needs at least one booking")
+        if self.outcome == Outcome.ERROR and self.bookings:
+            raise ValueError("an error result carries no bookings")
         return self
 
 
