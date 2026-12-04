@@ -27,7 +27,7 @@ spec.loader.exec_module(guard)
         "YOUTRACK_TOKEN=perm:abc claude",
         "uv run pytest && PGPASSWORD=hunter2 psql",
         "DATABASE_URL=postgres://u:p@host/db alembic upgrade head",
-        "psql postgresql://admin:s3cret@db.example.com/app",
+        "psql postgresql://admin:s3cret@db.example.com/app",  # pragma: allowlist secret
         "sh -c 'export API_KEY=xyz'",
         "export api_key=abc123",
         "export OpenAI_Api_Key=sk-123",

@@ -8,7 +8,7 @@ blocks it (exit 2, reason on stderr) when it:
 - refers to a .env file, including split by quotes or matched by a glob
   (the template is `env.example`, which is allowed)
 - assigns a literal value to a secret-like variable (KEY, TOKEN, SECRET, PASSWORD, ...)
-- embeds a password in a URL (scheme://user:password@host)
+- embeds a password in a URL (a user:password pair before the host)
 
 A `git commit` message is exempt from the .env check, so commit text can name the file.
 

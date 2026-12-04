@@ -10,6 +10,8 @@
 - Start an issue with /kickoff-issue and finish with /open-pr.
 - Plans: commit the plan as the issue branch's first commit, before any code. Give each
   task's commit subject only; write the body at commit time from the staged diff.
+- Plans hold the design (interfaces, decisions, test cases as tables of input and expected
+  result), not implementation or test code. Code is written test-first during execution.
 - Every commit is a human review checkpoint. Before committing, show the staged diff
   summary and the fast-test result, then wait for the human's approval.
 - Commit messages follow Conventional Commits:
