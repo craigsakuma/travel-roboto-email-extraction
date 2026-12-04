@@ -73,7 +73,7 @@ code, tests before implementation, and evidence before claiming something is don
 
 | Layer | What runs | What it protects |
 |---|---|---|
-| Git pre-commit (pre-commit framework) | ruff check + format, detect-secrets, the PII scan (H8), fast tests (mocked LLM); a `commit-msg` check for a Conventional Commits subject and, on `ext-<n>-*` branches, a matching `Refs: EXT-<n>` trailer (H7) | The repo, from anyone, human or AI |
+| Git pre-commit (pre-commit framework) | ruff check + format, detect-secrets, fast tests (mocked LLM), and from phase 3 the PII scan (H8); a `commit-msg` check for a Conventional Commits subject and, on `ext-<n>-*` branches, a matching `Refs: EXT-<n>` trailer (H7) | The repo, from anyone, human or AI |
 | Claude permission rules | `ask` before every `git commit` (H6); `deny` reading `.env` and secrets on the command line (H8) | Unreviewed commits; secrets entering Claude's context |
 | Claude `PreToolUse` hooks | `guard_secrets.py` blocks Bash commands that touch `.env` or put secrets on the command line (H8). A second hook blocks Edit/Write on `evals/golden/*.expected.json` and `evals/thresholds.yaml`, and blocks `git commit --no-verify` | The agent "fixing" a test by changing the expected answer, or skipping the commit gate |
 | Claude `SessionStart` hook | Adds the current branch and its YouTrack issue ID to the session context | Starting work without knowing which issue it belongs to |

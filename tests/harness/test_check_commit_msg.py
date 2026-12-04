@@ -86,6 +86,11 @@ def test_subject_over_72_fails():
     "subject",
     [
         "Merge branch 'main' into ext-3-pre-commit-hooks",
+        "Merge branches 'ext-3-a' and 'ext-3-b'",
+        "Merge remote-tracking branch 'origin/main' into ext-3-pre-commit-hooks",
+        "Merge tag 'v0.1.0'",
+        "Merge commit 'abc1234'",
+        "Merge pull request #12 from craigsakuma/ext-3-pre-commit-hooks",
         'Revert "feat(graph): add the lodging extractor"',
         "fixup! feat(graph): add the lodging extractor",
         "squash! feat(graph): add the lodging extractor",
@@ -95,6 +100,19 @@ def test_subject_over_72_fails():
 )
 def test_git_generated_messages_pass_on_any_branch(subject):
     assert errors_for(subject + "\n", branch="ext-3-pre-commit-hooks") == []
+
+
+@pytest.mark.parametrize(
+    "subject",
+    [
+        "Merge the lodging and flight extractors",
+        "Merge: combine extractors",
+        "Revert the lodging change",
+    ],
+)
+def test_hand_typed_lookalikes_are_still_checked(subject):
+    message = subject + "\n\nRefs: EXT-3\n"
+    assert errors_for(message, branch="ext-3-pre-commit-hooks") != []
 
 
 def test_comment_lines_are_ignored():

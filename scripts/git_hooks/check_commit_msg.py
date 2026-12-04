@@ -17,7 +17,13 @@ from pathlib import Path
 
 TYPES = ("feat", "fix", "refactor", "test", "docs", "chore", "style", "ci", "perf")
 SUBJECT_RE = re.compile(rf"^(?:{'|'.join(TYPES)})\([a-z]+\): (?P<summary>\S.*)$")
-GIT_GENERATED = ("Merge ", 'Revert "', 'Reapply "', "fixup! ", "squash! ", "amend! ")
+# Subjects git (or GitHub) writes itself. Merges are matched on their exact forms, so a
+# hand-typed "Merge the extractors" is still checked.
+GIT_GENERATED_RE = re.compile(
+    r"^(?:Merge (?:branch|branches|remote-tracking branch|tag|commit) '"
+    r"|Merge pull request #\d+ "
+    r"|Revert \"|Reapply \"|fixup! |squash! |amend! )"
+)
 ISSUE_BRANCH_RE = re.compile(r"^ext-(?P<number>\d+)-")
 TARGET_LENGTH = 50
 MAX_LENGTH = 72
@@ -35,7 +41,7 @@ def check(message: str, branch: str | None) -> tuple[list[str], list[str]]:
         return ["the commit message is empty"], []
 
     subject = nonblank[0]
-    if subject.startswith(GIT_GENERATED):
+    if GIT_GENERATED_RE.match(subject):
         return [], []
 
     errors: list[str] = []
