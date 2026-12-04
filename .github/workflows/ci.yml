@@ -1,0 +1,42 @@
+# The checks nobody can skip (harness H3). CI runs the same pre-commit config as the
+# local hooks, so there is one definition of the checks. No API keys and no slow tests
+# (design D6): fast, deterministic, and free.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a PR cancels that PR's older run. Runs on main are never cancelled.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.10.9"
+          enable-cache: true
+          cache-python: true
+          # Only main writes the cache; PRs restore it.
+          save-cache: ${{ github.event_name == 'push' }}
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Run the pre-commit checks
+        run: uv run --locked pre-commit run --all-files --show-diff-on-failure
