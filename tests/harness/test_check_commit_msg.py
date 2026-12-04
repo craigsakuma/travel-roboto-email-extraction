@@ -90,6 +90,7 @@ def test_subject_over_72_fails():
         "fixup! feat(graph): add the lodging extractor",
         "squash! feat(graph): add the lodging extractor",
         "amend! feat(graph): add the lodging extractor",
+        'Reapply "feat(graph): add the lodging extractor"',
     ],
 )
 def test_git_generated_messages_pass_on_any_branch(subject):

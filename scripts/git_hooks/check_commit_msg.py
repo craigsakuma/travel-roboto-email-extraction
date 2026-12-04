@@ -7,7 +7,7 @@ with the reasons on stderr when the message breaks a rule. A subject over the
 
 Checked: the subject shape `<type>(<scope>): <summary>`, its length, and on an
 `ext-<n>-*` branch a `Refs: EXT-<n>` trailer. Messages git writes itself (merges,
-reverts, fixup!/squash!/amend!) pass unchecked. Wording is left to review.
+reverts and reapplies, fixup!/squash!/amend!) pass unchecked. Wording is left to review.
 """
 
 import re
@@ -17,7 +17,7 @@ from pathlib import Path
 
 TYPES = ("feat", "fix", "refactor", "test", "docs", "chore", "style", "ci", "perf")
 SUBJECT_RE = re.compile(rf"^(?:{'|'.join(TYPES)})\([a-z]+\): (?P<summary>\S.*)$")
-GIT_GENERATED = ("Merge ", 'Revert "', "fixup! ", "squash! ", "amend! ")
+GIT_GENERATED = ("Merge ", 'Revert "', 'Reapply "', "fixup! ", "squash! ", "amend! ")
 ISSUE_BRANCH_RE = re.compile(r"^ext-(?P<number>\d+)-")
 TARGET_LENGTH = 50
 MAX_LENGTH = 72

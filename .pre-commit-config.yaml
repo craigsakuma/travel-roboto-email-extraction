@@ -9,32 +9,32 @@ repos:
     hooks:
       - id: ruff-check
         name: ruff check
-        entry: uv run ruff check
+        entry: uv run --locked ruff check
         language: system
         types: [python]
 
       - id: ruff-format
         name: ruff format
-        entry: uv run ruff format --check
+        entry: uv run --locked ruff format --check
         language: system
         types: [python]
 
       - id: detect-secrets
         name: detect-secrets
-        entry: uv run detect-secrets-hook --baseline .secrets.baseline
+        entry: uv run --locked detect-secrets-hook --baseline .secrets.baseline
         language: system
         exclude: ^(uv\.lock|\.secrets\.baseline)$
 
       - id: fast-tests
         name: fast tests (mocked LLM)
-        entry: uv run pytest -m "not slow" -q
+        entry: uv run --locked pytest -m "not slow" -q
         language: system
-        types: [python]
+        always_run: true
         pass_filenames: false
 
       - id: commit-msg
         name: commit message format (H7)
-        entry: uv run python scripts/git_hooks/check_commit_msg.py
+        entry: uv run --locked python scripts/git_hooks/check_commit_msg.py
         language: system
         stages: [commit-msg]
         verbose: true
