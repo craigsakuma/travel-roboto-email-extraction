@@ -126,7 +126,7 @@ place in two cases:
 
 - Live A/B tests mean nothing without users.
 - Instead:
-  - Keep prompt versions as files (`prompts/extractor_v1.md`, `v2.md`). A change adds a
+  - Keep prompt versions as files (`prompts/flight_v1.md`, `flight_v2.md`). A change adds a
     new version rather than editing an old one.
   - One eval command runs both versions on the golden set.
   - It produces a side-by-side HTML report: per-field accuracy, cost, latency, and which
@@ -165,7 +165,7 @@ deployed endpoint. Each phase becomes one or more issues in the YouTrack project
 | 3. Evaluation | The synthetic golden set, the field-by-field scorer, the PII scan (harness H8), a one-email verification command, and the two-model comparison | Accuracy is a number, and the model-swap claim has data behind it |
 | 4. Service | The FastAPI endpoint with thin handlers, with tests that request bodies aren't logged or echoed in errors | One email in over HTTP, booking JSON out |
 | 5. Delivery | Railway dev/staging/prod, the staging eval gate, and manual prod approval | A merged change reaches prod only through the gates in D6 |
-| 6. Prompt comparison | Versioned prompts and the side-by-side report (D7) | Prompt changes are compared with evidence before they ship |
+| 6. Prompt comparison | A second prompt version, the eval command that runs both, and the side-by-side report (D7) | Prompt changes are compared with evidence before they ship |
 
 Phases 2–4 make a complete service. Phases 5 and 6 add the path to production and the
 prompt workflow. The roadmap (D9) comes after phase 6.

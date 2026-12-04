@@ -127,6 +127,8 @@ is kept, so the eval can tell an extraction error from a resolution error.
 
 If the router chose to extract but no booking survives cleanup, Python sets the outcome to
 `rejected` with `insufficient_detail`, so an `extracted` result never has zero bookings.
+The exception: if every requested type failed (`extractor_failed`), the outcome is
+`error`, so a provider outage is never reported as an email with no booking.
 v1 scores only whether an email was rejected, not the category (D9).
 
 ### C6. The graph: a router, then a Python-owned loop
@@ -243,6 +245,7 @@ node asked for.
 | G11 | Graph timeout | extract `[flight]` | Stalls past the limit (set tiny in the test) | `error`, partial results discarded |
 | G12 | Email through state | Any | Any | Every prompt holds the email from state; no node reads it from a model-produced argument |
 | G13 | Connecting flight | extract `[flight]` | Two segments (SFO→ORD, ORD→BOS), one confirmation code, one total price | `extracted`, 2 flight bookings in email order; code and travelers on both; price on the first only |
+| G14 | Every extractor fails | extract `[lodging]` | Lodging raises a provider error | `error`, not `rejected`; `extractor_failed` issue for lodging |
 
 ### Cleanup, no LLM (EXT-8)
 
@@ -267,4 +270,4 @@ node asked for.
 |---|---|
 | EXT-8 | The booking schemas and result (C1, C5), cleanup (C2, C3, C4) and the airport CSV; tests U1–U12 |
 | EXT-9 | The chat-model factory with tiers, timeouts and provider retries (C7, C8), and the allowlist-only logging helper |
-| EXT-10 | The graph (C6), the prompts (C9), the round cap and graph timeout (C8); tests G1–G13 |
+| EXT-10 | The graph (C6), the prompts (C9), the round cap and graph timeout (C8); tests G1–G14 |
