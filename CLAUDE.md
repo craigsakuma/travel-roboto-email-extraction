@@ -1,5 +1,5 @@
 # Commands
-- Install: uv sync
+- Install: uv sync && uv run pre-commit install --hook-type pre-commit --hook-type commit-msg
 - Fast tests (mocked LLM): uv run pytest -m "not slow"
 - One test file: uv run pytest tests/path/test_file.py -q
 - Lint + format: uv run ruff check --fix . && uv run ruff format .

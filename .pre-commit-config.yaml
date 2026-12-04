@@ -1,0 +1,40 @@
+# Checks that run on every commit, for anyone, human or AI (harness H3).
+# Install once: uv run pre-commit install --hook-type pre-commit --hook-type commit-msg
+# Tools run through uv, so their versions are pinned once, in pyproject.toml and uv.lock.
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
+
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check
+        language: system
+        types: [python]
+
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format --check
+        language: system
+        types: [python]
+
+      - id: detect-secrets
+        name: detect-secrets
+        entry: uv run detect-secrets-hook --baseline .secrets.baseline
+        language: system
+        exclude: ^(uv\.lock|\.secrets\.baseline)$
+
+      - id: fast-tests
+        name: fast tests (mocked LLM)
+        entry: uv run pytest -m "not slow" -q
+        language: system
+        types: [python]
+        pass_filenames: false
+
+      - id: commit-msg
+        name: commit message format (H7)
+        entry: uv run python scripts/git_hooks/check_commit_msg.py
+        language: system
+        stages: [commit-msg]
+        verbose: true

@@ -213,8 +213,10 @@ Co-authored-by: Claude
 - **Enforcement:** the mechanical parts are checked by a `commit-msg` git hook (H3):
   subject shape, subject length (fails over 72 characters, warns over 50), and `Refs:`
   on issue branches. Wording quality is left to review.
-- **To verify on first use:** that `attribution.commit` and the trailer in the format
-  don't produce the `Co-authored-by` line twice. If they do, drop it from one of them.
+- **Checked (EXT-3):** commits carry one `Co-authored-by: Claude` line, so the setting and
+  the format don't duplicate it. The check lives in `scripts/git_hooks/check_commit_msg.py`
+  and runs from `.pre-commit-config.yaml`. It also lets git-generated messages (merges,
+  reverts, `fixup!`) through, and requires the `Refs:` number to match the branch.
 - **Not a `/commit` skill:** the approval step is the `ask` rule (H6) and the format is
   six lines, so a skill would add a procedure without adding enforcement.
 
