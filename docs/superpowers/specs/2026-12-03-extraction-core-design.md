@@ -2,14 +2,15 @@
 
 **Date:** 2026-12-03
 **Status:** Draft
-**Epic:** EXT-7 (phase 2). Written by EXT-12; built by EXT-8, EXT-9 and EXT-10.
+**Epic:** EXT-7 (phase 2). Written by EXT-12; built by EXT-8, EXT-9, EXT-10 and EXT-14.
 
 ## Purpose
 
 The extraction core turns one email's text into structured bookings, or rejects it. It is
 the LangGraph graph from D2, with the coordinator from D3 and the guardrails from D1. This
-spec fixes what EXT-8, EXT-9 and EXT-10 are planned from: the booking fields, the result
-shape, the graph, the model tiers, the guardrail values, and the mocked-LLM test cases.
+spec fixes what EXT-8, EXT-9, EXT-10 and EXT-14 are planned from: the booking fields, the
+result shape, the graph, the model tiers, the guardrail values, and the mocked-LLM test
+cases.
 
 **Input:** the email as plain text (subject and body). Turning a Mailgun JSON payload into
 that text belongs to the service (phase 4). **Output:** an `ExtractionResult` (C5).
@@ -79,7 +80,7 @@ than a missing one"; if it leaves a minimum field empty, C2 then applies.
 |---|---|---|
 | Text | locations, `*_time_original`, `airline`, `provider_name`, `property_name`, `property_address`, `activity_name`, `location` | Case-insensitive substring, after collapsing runs of whitespace in both |
 | Codes | `flight_number`, `confirmation_code` | As text, and also ignoring spaces and hyphens (`UA200` matches `UA 200`) |
-| Price | `price_amount` | The amount's digits appear in the email (`1234.5` matches `$1,234.50`) |
+| Price | `price_amount` | Equals a number written in the email, commas removed (`1234.5` matches `$1,234.50`); a number inside a longer digit run or a list like `1,2,3` doesn't count |
 | Names | each entry in `travelers` | As text, per name; an ungrounded name is removed and the rest kept |
 | Not checked | the type enums, `price_currency` | Not verbatim (the email may write `$` for `USD`) |
 
@@ -247,7 +248,7 @@ node asked for.
 | G13 | Connecting flight | extract `[flight]` | Two segments (SFO→ORD, ORD→BOS), one confirmation code, one total price | `extracted`, 2 flight bookings in email order; code and travelers on both; price on the first only |
 | G14 | Every extractor fails | extract `[lodging]` | Lodging raises a provider error | `error`, not `rejected`; `extractor_failed` issue for lodging |
 
-### Cleanup, no LLM (EXT-8)
+### Cleanup, no LLM (EXT-8: U1–U8; EXT-14: U9–U12)
 
 | # | Input | Expected |
 |---|---|---|
@@ -268,6 +269,7 @@ node asked for.
 
 | Issue | Builds |
 |---|---|
-| EXT-8 | The booking schemas and result (C1, C5), cleanup (C2, C3, C4) and the airport CSV; tests U1–U12 |
+| EXT-8 | The booking schemas and result (C1, C5) and cleanup (C2, C3); tests U1–U8 |
+| EXT-14 | Airport code resolution (C4) and the airport CSV; tests U9–U12 |
 | EXT-9 | The chat-model factory with tiers, timeouts and provider retries (C7, C8), and the allowlist-only logging helper |
 | EXT-10 | The graph (C6), the prompts (C9), the round cap and graph timeout (C8); tests G1–G14 |
