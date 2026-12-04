@@ -3,6 +3,10 @@
 **Date:** 2026-12-03
 **Status:** Draft
 
+This is the scope overview. It holds the goals, the decisions that cut across the whole
+service (D1–D9), and the phase table. Each epic's detailed design is in its own spec,
+listed in the spec index at the end; harness H10 has the rules that keep them in step.
+
 ## Purpose
 
 Travel Roboto turns a traveler's booking confirmation emails into a structured itinerary.
@@ -165,3 +169,12 @@ deployed endpoint. Each phase becomes one or more issues in the YouTrack project
 
 Phases 2–4 make a complete service. Phases 5 and 6 add the path to production and the
 prompt workflow. The roadmap (D9) comes after phase 6.
+
+## Spec index
+
+Every other spec in this folder, one row per epic. Each epic's first issue writes its
+spec and adds its row here (harness H10).
+
+| Phase | Epic | Spec |
+|---|---|---|
+| 1 | EXT-1 | `2026-12-03-harness-design.md` |

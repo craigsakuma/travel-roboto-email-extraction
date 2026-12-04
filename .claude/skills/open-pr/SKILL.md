@@ -37,6 +37,9 @@ to In Review. Merging to `main` deploys to staging (see design decision D6).
      well tested," "handles every case") as statements to verify, not facts.
    - Report gaps that affect correctness and skip style. A reviewer asked to find
      problems always finds something, and fixing every style nit adds churn.
+   - If the diff touches `docs/superpowers/`, check it against the decisions it cites:
+     read each cited decision in the spec that owns it. A conflict is a finding, fixed by
+     editing the owning spec in the same PR (harness H10).
    - Show the findings to the user. For each finding the user decides to fix or reject,
      record that decision for the PR's "Review notes" section.
 
