@@ -13,6 +13,19 @@ extractors, and Python validates and assembles the result.
 - [Harness design](docs/superpowers/specs/2026-12-03-harness-design.md): how this repo is
   built with Claude Code, including review checkpoints, enforcement, and secrets handling.
 
+## Setup
+
+Requires [uv](https://docs.astral.sh/uv/).
+
+```sh
+uv sync
+uv run pre-commit install --hook-type pre-commit --hook-type commit-msg
+uv run pytest -m "not slow"
+```
+
+The git hooks run lint, formatting, a secret scan, and the fast tests before each commit,
+and check the commit message format.
+
 ## How work happens here
 
 Each change starts as a YouTrack issue, gets a spec and a plan, is built test-first, and
