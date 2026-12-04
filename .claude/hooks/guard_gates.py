@@ -55,6 +55,7 @@ def split_commands(command: str) -> list[list[str]]:
     lexer = shlex.shlex(drop_heredoc_bodies(command), posix=True, punctuation_chars="();<>|&\n")
     lexer.whitespace = " \t\r"  # a newline separates commands, so it isn't whitespace
     lexer.whitespace_split = True
+    lexer.commenters = ""  # shlex starts a comment at `#` mid-word; bash doesn't
     commands: list[list[str]] = [[]]
     for token in lexer:
         if set(token) <= set("();<>|&\n"):
