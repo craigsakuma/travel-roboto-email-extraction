@@ -33,8 +33,8 @@ described separately in `2026-12-03-harness-design.md`.
 - **Coordinator agent:** decides which extractors to run, or rejects the email with a
   rejection category. The category is a validated enum, so an unexpected value fails
   loudly instead of being coerced.
-- **Three specialist extractors:** transportation, lodging, and activity. Each has its own
-  Pydantic schema.
+- **Four specialist extractors:** flight, other transportation, lodging, and activity.
+  Each has its own Pydantic schema (fields in C1).
 - **Deterministic cleanup in Python**, such as validating airport codes. The LLM extracts
   fields; Python assembles and validates the final payload.
 - **Guardrails:**
@@ -82,7 +82,7 @@ place in two cases:
 
 ### D5. Evaluation: a synthetic golden set, scored field by field
 
-- About 10 emails covering all three booking types, multi-booking emails, rejections, and
+- About 10 emails covering all four booking types, multi-booking emails, rejections, and
   hallucination negatives (emails where a field is absent and must stay empty).
 - Each email has an expected output. Scoring is per field and deterministic, with no LLM
   judge.
@@ -126,7 +126,7 @@ place in two cases:
 
 - Live A/B tests mean nothing without users.
 - Instead:
-  - Keep prompt versions as files (`prompts/extractor_v1.md`, `v2.md`). A change adds a
+  - Keep prompt versions as files (`prompts/flight_v1.md`, `flight_v2.md`). A change adds a
     new version rather than editing an old one.
   - One eval command runs both versions on the golden set.
   - It produces a side-by-side HTML report: per-field accuracy, cost, latency, and which
@@ -161,11 +161,11 @@ deployed endpoint. Each phase becomes one or more issues in the YouTrack project
 | Phase | Builds | Stopping point |
 |---|---|---|
 | 1. Harness | Claude Code harness (see harness design), including CI on PRs | Every later change runs through the issue → spec → plan → PR workflow |
-| 2. Extraction core | Pydantic schemas, the chat-model factory, the coordinator and three extractors as a LangGraph graph, deterministic cleanup, the round cap and timeout, and the allowlist-only logging helper with its no-leak test | The graph extracts an email end to end; tests pass with a mocked LLM |
+| 2. Extraction core | Pydantic schemas, the chat-model factory, the coordinator and four extractors as a LangGraph graph, deterministic cleanup, the round cap and timeout, and the allowlist-only logging helper with its no-leak test | The graph extracts an email end to end; tests pass with a mocked LLM |
 | 3. Evaluation | The synthetic golden set, the field-by-field scorer, the PII scan (harness H8), a one-email verification command, and the two-model comparison | Accuracy is a number, and the model-swap claim has data behind it |
 | 4. Service | The FastAPI endpoint with thin handlers, with tests that request bodies aren't logged or echoed in errors | One email in over HTTP, booking JSON out |
 | 5. Delivery | Railway dev/staging/prod, the staging eval gate, and manual prod approval | A merged change reaches prod only through the gates in D6 |
-| 6. Prompt comparison | Versioned prompts and the side-by-side report (D7) | Prompt changes are compared with evidence before they ship |
+| 6. Prompt comparison | A second prompt version, the eval command that runs both, and the side-by-side report (D7) | Prompt changes are compared with evidence before they ship |
 
 Phases 2–4 make a complete service. Phases 5 and 6 add the path to production and the
 prompt workflow. The roadmap (D9) comes after phase 6.
@@ -178,3 +178,4 @@ spec and adds its row here (harness H10).
 | Phase | Epic | Spec |
 |---|---|---|
 | 1 | EXT-1 | `2026-12-03-harness-design.md` |
+| 2 | EXT-7 | `2026-12-03-extraction-core-design.md` |
