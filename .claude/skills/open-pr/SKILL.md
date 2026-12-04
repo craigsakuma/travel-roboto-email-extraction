@@ -40,8 +40,14 @@ to In Review. Merging to `main` deploys to staging (see design decision D6).
    - If the diff touches `docs/superpowers/`, check it against the decisions it cites:
      read each cited decision in the spec that owns it. A conflict is a finding, fixed by
      editing the owning spec in the same PR (harness H10).
-   - Show the findings to the user. For each finding the user decides to fix or reject,
-     record that decision for the PR's "Review notes" section.
+   - **Security review, on risky diffs only.** List the changed files with
+     `git diff --name-only main...HEAD`. If any is under `src/` (it handles email content,
+     prompts, model output, logging, and settings), or is `.claude/settings.json`, a file
+     in `.claude/hooks/`, `.mcp.json`, or a file in `.github/workflows/`, also use the
+     security-review skill on the diff. Otherwise skip it and say why in one line: a
+     security review of a docs-only change produces noise.
+   - Show the findings from both reviews to the user. For each finding the user decides
+     to fix or reject, record that decision for the PR's "Review notes" section.
 
 5. **Push and open the PR.**
    - Push with `git push -u origin <branch>`.

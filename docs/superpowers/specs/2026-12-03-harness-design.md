@@ -34,7 +34,8 @@ memory, settings reference, MCP) and the Claude Code changelog through v2.1.335.
    epic's other issues start from that spec and go straight to a plan.
 3. Superpowers writing-plans → a task-by-task plan.
 4. Superpowers subagent-driven-development, with test-driven development for each task.
-5. `/open-pr`: tests, AI code review, PR with review notes (H4).
+5. `/open-pr`: tests, AI code review (plus a security review on risky diffs), PR with
+   review notes (H4).
 6. A human reviews and merges.
 
 **Components:**
@@ -47,7 +48,8 @@ memory, settings reference, MCP) and the Claude Code changelog through v2.1.335.
 5. **Permission rules and hooks** (H3, H6, H8).
 6. **One custom reviewer agent** for LLM-integration code, read-only (`tools: Read, Grep,
    Glob`). Planned.
-7. **Built-in `/code-review` and `/security-review`** before each PR.
+7. **Built-in `/code-review` and `/security-review`**, run by `open-pr`: code review on
+   every PR, security review only when the diff touches risky files (H4).
 
 **Alternatives considered:**
 
@@ -110,7 +112,7 @@ repeated blocks, configurable with `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`), and run o
 | Skill | Purpose |
 |---|---|
 | `kickoff-issue` | Reads the issue, creates the branch, sets the issue to In Progress, checks the issue still matches the code, finds its spec, then hands off to Superpowers |
-| `open-pr` | Runs the tests, runs code review (including spec changes against the decisions they cite, H10), opens a PR into `main` with a "Review notes" section, then moves the issue to In Review and adds a comment. Its report drafts the merge commit description |
+| `open-pr` | Runs the tests, runs code review (including spec changes against the decisions they cite, H10) and, on risky diffs, a security review, opens a PR into `main` with a "Review notes" section, then moves the issue to In Review and adds a comment. Its report drafts the merge commit description |
 | `launch-dev-server` | Starts uvicorn with `nohup` so it survives Claude Code's cleanup of background processes. Claude may start it, since it changes nothing outside the machine. It has nothing to run until the phase 4 FastAPI app exists |
 
 - `kickoff-issue` and `open-pr` mark the start and end of each issue. Superpowers covers
@@ -120,6 +122,13 @@ repeated blocks, configurable with `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`), and run o
 - `open-pr` reviews the diff itself and treats claims in commit messages or the plan as
   statements to verify, not facts. It reports gaps that affect correctness and skips
   style: a reviewer asked to find problems always finds something.
+- **Security review on risky diffs.** `open-pr` also runs `/security-review` when the
+  diff touches `src/` (email content, prompts, model output, logging, settings),
+  `.claude/settings.json`, `.claude/hooks/`, `.mcp.json`, or `.github/workflows/`. Its
+  findings go in the same Review notes. A docs-only diff skips it, because a review asked
+  to find problems in prose produces noise. **Why:** on EXT-8, a manual security review
+  found two issues that code review missed (EXT-15, EXT-16), and the harness adds checks
+  after observed failures.
 - The PR's "Review notes" section records which AI review findings were fixed or
   rejected, and why. That's the record that AI suggestions get reviewed before they're
   accepted.
