@@ -30,7 +30,7 @@ to In Review. Merging to `main` deploys to staging (see design decision D6).
    - If `git status --porcelain` shows uncommitted changes, stop and ask the user to
      commit or stash them.
    - Run `uv run pytest -m "not slow" -q`. If any tests fail, stop and report the
-     failures. Real-model tests are left to CI and the staging eval.
+     failures. Real-model tests are left to the staging eval.
 
 4. **Review the code.** Use the code-review skill on the branch's diff against `main`.
    - Judge the diff itself. Treat any claims in commit messages or the plan ("this is

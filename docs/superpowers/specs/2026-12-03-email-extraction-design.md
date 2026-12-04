@@ -114,7 +114,8 @@ place in two cases:
   wrong booking is worse than a missing one.
 - **Why staging runs real model calls:** it catches what mocked tests can't, such as
   missing keys, timeouts, and provider errors in the deployed environment.
-- **CI hygiene:** cancel stale runs on new pushes, cache uv, path filters where useful.
+- **CI hygiene:** cancel stale runs on new pushes and cache uv. No path filters on a
+  required check: a run that a filter skips never reports, and the PR can't merge.
 - **The point:** a prompt change is a code change and goes through the same gates.
 
 ### D7. Compare prompts offline, not with live A/B tests

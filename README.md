@@ -24,8 +24,9 @@ uv run pytest -m "not slow"
 ```
 
 The git hooks run lint, formatting, a secret scan, and the fast tests before each commit,
-and check the commit message format. CI runs the same checks on every pull request, and
-`main` only accepts a merge once they pass.
+and check the commit message format. CI runs the same pre-commit checks (all but the
+commit message check) on every pull request, and `main` only accepts a merge once they
+pass.
 
 ## How work happens here
 
