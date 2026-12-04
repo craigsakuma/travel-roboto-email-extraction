@@ -80,7 +80,7 @@ than a missing one"; if it leaves a minimum field empty, C2 then applies.
 |---|---|---|
 | Text | locations, `*_time_original`, `airline`, `provider_name`, `property_name`, `property_address`, `activity_name`, `location` | Case-insensitive substring, after collapsing runs of whitespace in both |
 | Codes | `flight_number`, `confirmation_code` | As text, and also ignoring spaces and hyphens (`UA200` matches `UA 200`) |
-| Price | `price_amount` | The amount's digits appear in the email (`1234.5` matches `$1,234.50`) |
+| Price | `price_amount` | Equals a number written in the email, commas removed (`1234.5` matches `$1,234.50`); a number inside a longer digit run or a list like `1,2,3` doesn't count |
 | Names | each entry in `travelers` | As text, per name; an ungrounded name is removed and the rest kept |
 | Not checked | the type enums, `price_currency` | Not verbatim (the email may write `$` for `USD`) |
 
