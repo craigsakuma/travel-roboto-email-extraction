@@ -1,4 +1,4 @@
-"""Tests for the secrets PreToolUse hook. Run: uv run --with pytest pytest tests/harness -q"""
+"""Tests for the secrets PreToolUse hook. Run: uv run pytest tests/harness -q"""
 
 import importlib.util
 import json
@@ -74,7 +74,7 @@ def test_allows(command):
     [
         "git commit -m 'x' && cat .env",
         'git commit -m "$(cat .env)"',
-        "git commit -m \"`cat .env`\"",
+        'git commit -m "`cat .env`"',
         "git commit -F - <<EOF\n$(cat .env)\nEOF",
         'git commit -m "notes about .env"',
         "git commit -F - <<'EOF' ; cat .env\nmsg\nEOF",
@@ -83,7 +83,7 @@ def test_allows(command):
         "git commit -m 'x' > .env",
         "git commit -m 'x'\ncat .env",
         "git commit -F - <<'EOF'\nmsg about .env\nEOF",
-        "git commit --author \"a -m '\" ; cat .env ; echo \"'\"",
+        'git commit --author "a -m \'" ; cat .env ; echo "\'"',
         "git commit -m 'a'\\'' ; cat .env ; echo '",
     ],
 )
