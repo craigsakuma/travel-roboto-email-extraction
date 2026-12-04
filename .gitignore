@@ -14,3 +14,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
+
+# Eval output (reports can contain email content)
+evals/reports/

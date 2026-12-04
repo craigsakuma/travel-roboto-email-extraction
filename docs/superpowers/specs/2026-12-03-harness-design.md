@@ -73,7 +73,7 @@ code, tests before implementation, and evidence before claiming something is don
 
 | Layer | What runs | What it protects |
 |---|---|---|
-| Git pre-commit (pre-commit framework) | ruff check + format, detect-secrets, the golden-set PII check (H8), fast tests (mocked LLM); a `commit-msg` check for a Conventional Commits subject and, on `ext-*` branches, a `Refs: EXT-n` trailer (H7) | The repo, from anyone, human or AI |
+| Git pre-commit (pre-commit framework) | ruff check + format, detect-secrets, the PII scan (H8), fast tests (mocked LLM); a `commit-msg` check for a Conventional Commits subject and, on `ext-*` branches, a `Refs: EXT-n` trailer (H7) | The repo, from anyone, human or AI |
 | Claude permission rules | `ask` before every `git commit` (H6); `deny` reading `.env` and secrets on the command line (H8) | Unreviewed commits; secrets entering Claude's context |
 | Claude `PreToolUse` hooks | `guard_secrets.py` blocks Bash commands that touch `.env` or put secrets on the command line (H8). A second hook blocks Edit/Write on `evals/golden/*.expected.json` and `evals/thresholds.yaml`, and blocks `git commit --no-verify` | The agent "fixing" a test by changing the expected answer, or skipping the commit gate |
 | Claude `SessionStart` hook | Adds the current branch and its YouTrack issue ID to the session context | Starting work without knowing which issue it belongs to |
@@ -249,13 +249,30 @@ it blocks.
 
 **PII:**
 
-| Risk | Control | Layer |
-|---|---|---|
-| Real emails committed | Synthetic golden set only (design D5); CLAUDE.md gotcha | Guidance |
-| Same, enforced | A pre-commit and CI check that fails if `evals/golden/` contains an email address outside `example.com` or mail-provider header fields. `detect-secrets` doesn't catch PII. Built with the golden set. | Enforced (phase 3) |
-| Email content in logs | `.claude/rules/agent.md`: log IDs, timings, and field names, never bodies or personal fields | Guidance, checked in review |
-| Eval reports with email content committed | `evals/reports/` is gitignored | Enforced |
-| Email content sent to third parties | Only the model provider sees it; no third-party tracing. In an enterprise setting, use a zero-retention agreement. | Design |
+The service handles booking emails, which carry names, confirmation codes, addresses,
+and contact details. The plan covers each place that data could leak, and builds each
+control with the code it protects.
+
+| Where it could leak | Control | Enforced by | Built in |
+|---|---|---|---|
+| Golden set and test fixtures | Synthetic data only (design D5): real formats, invented names, codes, and addresses. Every golden-set commit is human-reviewed. | Process and review | Phase 3 |
+| Any committed file | A PII scan of every staged text file, in pre-commit and CI. It fails on email addresses outside the `example.com`/`.org`/`.net` reserved domains, phone numbers, card numbers (Luhn-checked), and mail-provider headers (`Received:`, `DKIM-Signature:`, `X-Mailgun-*`). False positives go in a reviewed allowlist file. `detect-secrets` doesn't cover this: it looks for credentials, not PII. | pre-commit + CI | Phase 3 |
+| Application logs | A logging helper that accepts only allowlisted fields: request ID, node name, timings, and which fields were found. A test runs a fixture email through the graph and fails if any of its text appears in the captured logs. | Test in CI | Phase 2 |
+| API responses and access logs | Request bodies aren't logged, and error responses never echo the email back. Covered by tests. | Test in CI | Phase 4 |
+| Eval reports | Reports quote email text, so `evals/reports/` is gitignored | `.gitignore` | Now |
+| Deployed logs | The same logging helper runs in every environment; Railway log retention is kept short | Code + config | Phase 5 |
+| Model provider | Only the model provider sees email content; no third-party tracing. In an enterprise setting, use a zero-retention agreement. | Design | — |
+
+**Until each control is built, its rule is guidance only.** `.claude/rules/agent.md`
+says what agent code may log; the phase 2 test is what makes it enforced.
+
+**What pattern matching can't catch:** names, street addresses, and booking codes have
+no reliable pattern. The synthetic-only rule and review cover them, not the scan.
+
+**Considered: an NER-based scanner such as Microsoft Presidio.** It can find names and
+addresses, but it adds a heavy dependency and flags synthetic names as real ones. It
+becomes worth it if real customer data ever enters the pipeline. Here the synthetic-only
+rule removes that need.
 
 **Prompt injection:** covered by design D1 and `.claude/rules/agent.md`. Email text is
 data, never a tool argument; the server sets scope.
