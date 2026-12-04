@@ -109,7 +109,7 @@ repeated blocks, configurable with `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`), and run o
 | Skill | Purpose |
 |---|---|
 | `kickoff-issue` | Reads the issue, creates the branch, sets the issue to In Progress, checks the issue still matches the code, finds its spec, then hands off to Superpowers |
-| `open-pr` | Runs the tests, runs code review, opens a PR into `main` with a "Review notes" section, then moves the issue to In Review and adds a comment |
+| `open-pr` | Runs the tests, runs code review (including spec changes against the decisions they cite, H10), opens a PR into `main` with a "Review notes" section, then moves the issue to In Review and adds a comment |
 | `launch-dev-server` | Starts uvicorn with `nohup` so it survives Claude Code's cleanup of background processes |
 
 - `kickoff-issue` and `open-pr` mark the start and end of each issue. Superpowers covers
@@ -305,3 +305,37 @@ the harness does.
 - `/context all` shows only the repo's CLAUDE.md.
 - `claude --setting-sources project,local` (no user settings) still runs the full
   workflow.
+
+### H10. Specs: one overview, one spec per epic, checked for drift
+
+**The shape:**
+
+- `2026-12-03-email-extraction-design.md` is the scope overview: goals, the cross-cutting
+  decisions (D1–D9), the phase table, and a spec index that lists every other spec.
+- Each epic gets its own spec, written by the epic's first issue and merged before its
+  other issues start, so they can branch from a `main` that has it. This document is
+  phase 1's spec.
+- Each spec numbers its decisions with its own prefix (`D` overview, `H` harness), as
+  `### X12.` headings. Plans, issues, and other specs cite decisions by ID ("per D3").
+
+**The rule:** a spec cites another spec's decisions by ID instead of restating them. A
+change to a decision is made in the spec that owns it, in the same PR as the change that
+needs it. Restated text is how two documents drift; a citation can only go stale, and a
+stale citation can be caught.
+
+**The checks:**
+
+| Drift | Check | Layer |
+|---|---|---|
+| A spec missing from the index, or an index row naming a missing file | `tests/harness/test_spec_index.py` | Fast tests (pre-commit and CI, H3) |
+| Two specs defining the same ID, or the same prefix | Same test | Fast tests |
+| A spec or plan citing an ID no spec defines (renumbered or removed) | Same test | Fast tests |
+| Two specs disagreeing in substance | `open-pr` review: a diff that touches `docs/superpowers/` is checked against the decisions it cites, and a conflict is fixed in the owning spec in the same PR | Review (H4) |
+
+- The test learns prefixes from the headings, so a new epic spec joins the checks by
+  defining its decisions. Words that only look like IDs (`EXT-4`, `v1`) aren't checked,
+  because no spec defines those prefixes.
+- **The index has no status column.** Status lives in YouTrack (H2); a copy here would
+  drift too.
+- **Not checked:** whether two specs mean the same thing (no LLM in CI), and whether the
+  code matches its spec. Those are what review is for.
