@@ -54,11 +54,25 @@ to In Review. Merging to `main` deploys to staging (see design decision D6).
    Resolves EXT-12: <issue title>
    Spec: <path under docs/superpowers/specs/, or "none">
 
+   **Why:** <one or two sentences: the problem this solves, before any detail>
+
+   **How it works:** <only if the change adds a mechanism: 2-4 numbered steps>
+
    ## Changes
-   <3-6 bullets taken from the diff, not from the plan>
+   | File | Change |
+   |---|---|
+   | <path> | <what changed in this file and why, taken from the diff, not the plan> |
 
    ## Review notes
-   <Each review finding: fixed / rejected, with a one-line reason. Write "none" if there were none.>
+   **Fixed:**
+   - <finding, and how it was fixed>
+
+   **Rejected:**
+   | Finding | Why rejected |
+   |---|---|
+   | <finding> | <one-line reason> |
+
+   <Write "none" for an empty group. Leave out "How it works" when it doesn't apply.>
 
    ## Test plan
    - [x] Fast test suite passes locally
@@ -66,13 +80,32 @@ to In Review. Merging to `main` deploys to staging (see design decision D6).
    - [ ] Golden eval passes on staging after merge
    ```
 
+   Write for a reviewer who wasn't in the conversation:
+   - No session shorthand or plan-task numbers. Name things the way the code and
+     specs do.
+   - One idea per bullet or table row.
+   - Why before what. The diff already shows what changed.
+
+   PR #4 (EXT-11) is the example to follow.
+
 6. **Update YouTrack.**
    - Set the issue's State to In Review with `update_issue`.
    - Add a comment with the PR URL using `add_issue_comment`.
    - If YouTrack fails, warn the user. The PR has already been created.
 
 7. **Report** the PR URL, the issue's new state, and the next step: CI runs, and then a
-   human reviews and merges.
+   human reviews and merges. Include a merge commit draft in a code block, for the human
+   to paste into GitHub's merge box as the extended description:
+
+   ```
+   <PR title>
+
+   <the PR's Why sentence, wrapped at 72 characters>
+
+   Refs: EXT-12
+   ```
+
+   No bullets: the PR holds the detail, and the merge commit links to it.
 
 ## Rules
 

@@ -109,7 +109,7 @@ repeated blocks, configurable with `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`), and run o
 | Skill | Purpose |
 |---|---|
 | `kickoff-issue` | Reads the issue, creates the branch, sets the issue to In Progress, checks the issue still matches the code, finds its spec, then hands off to Superpowers |
-| `open-pr` | Runs the tests, runs code review (including spec changes against the decisions they cite, H10), opens a PR into `main` with a "Review notes" section, then moves the issue to In Review and adds a comment |
+| `open-pr` | Runs the tests, runs code review (including spec changes against the decisions they cite, H10), opens a PR into `main` with a "Review notes" section, then moves the issue to In Review and adds a comment. Its report drafts the merge commit description |
 | `launch-dev-server` | Starts uvicorn with `nohup` so it survives Claude Code's cleanup of background processes |
 
 - `kickoff-issue` and `open-pr` mark the start and end of each issue. Superpowers covers
