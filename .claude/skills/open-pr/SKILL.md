@@ -40,8 +40,14 @@ to In Review. Merging to `main` deploys to staging (see design decision D6).
    - If the diff touches `docs/superpowers/`, check it against the decisions it cites:
      read each cited decision in the spec that owns it. A conflict is a finding, fixed by
      editing the owning spec in the same PR (harness H10).
-   - Show the findings to the user. For each finding the user decides to fix or reject,
-     record that decision for the PR's "Review notes" section.
+   - **Security review, unless the diff is docs-only.** Run `git fetch origin`, then list
+     the changed files with `git diff --name-only origin/main...HEAD`. Skip the review
+     only if every file is under `docs/` or is `README.md`, and say so in one line: a
+     security review of prose produces noise. Otherwise, use the security-review skill on
+     the diff. Anything else is reviewed, including files that control the checks
+     (`.pre-commit-config.yaml`, `.secrets.baseline`, `.gitignore`, skills, rules).
+   - Show the findings from both reviews to the user. For each finding the user decides
+     to fix or reject, record that decision for the PR's "Review notes" section.
 
 5. **Push and open the PR.**
    - Push with `git push -u origin <branch>`.

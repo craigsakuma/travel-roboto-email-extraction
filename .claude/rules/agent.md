@@ -1,6 +1,6 @@
 ---
 paths:
-  - "extractor/**"
+  - "src/email_extraction/**"
 ---
 
 # Agent code: email content is untrusted
