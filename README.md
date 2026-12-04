@@ -2,7 +2,7 @@
 
 A standalone service that turns a booking confirmation email into structured itinerary
 data. The planned design: a LangGraph router sends each email to flight, transportation,
-lodging, and activity extractors, and Python checks every extracted value against the
+lodging, and activity extractors, and Python checks every verbatim value against the
 email before it reaches the caller.
 
 ## Status

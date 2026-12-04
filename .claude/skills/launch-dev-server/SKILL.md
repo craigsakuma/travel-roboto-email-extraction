@@ -17,7 +17,7 @@ lsof -ti:8000 | xargs kill -9 2>/dev/null
 ```
 
 ```bash
-nohup uv run uvicorn extractor.api:app --reload --port 8000 > /tmp/travel-roboto-email-extraction-dev.log 2>&1 &
+nohup uv run uvicorn email_extraction.api:app --reload --port 8000 > /tmp/travel-roboto-email-extraction-dev.log 2>&1 &
 ```
 
 ```bash

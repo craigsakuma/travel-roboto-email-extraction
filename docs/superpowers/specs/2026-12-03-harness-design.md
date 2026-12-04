@@ -34,7 +34,7 @@ memory, settings reference, MCP) and the Claude Code changelog through v2.1.335.
    epic's other issues start from that spec and go straight to a plan.
 3. Superpowers writing-plans → a task-by-task plan.
 4. Superpowers subagent-driven-development, with test-driven development for each task.
-5. `/open-pr`: tests, AI code review (plus a security review on risky diffs), PR with
+5. `/open-pr`: tests, AI code review (plus a security review unless docs-only), PR with
    review notes (H4).
 6. A human reviews and merges.
 
@@ -49,7 +49,7 @@ memory, settings reference, MCP) and the Claude Code changelog through v2.1.335.
 6. **One custom reviewer agent** for LLM-integration code, read-only (`tools: Read, Grep,
    Glob`). Planned.
 7. **Built-in `/code-review` and `/security-review`**, run by `open-pr`: code review on
-   every PR, security review only when the diff touches risky files (H4).
+   every PR, security review unless the diff is docs-only (H4).
 
 **Alternatives considered:**
 
@@ -92,8 +92,8 @@ code, tests before implementation, and evidence before claiming something is don
 - A `deny` rule alone would block the edit, but the hook also gives Claude that
   explanation.
 - **The Bash loophole:** the agent could still change a file with a shell command like
-  `sed -i`. The backstop, built in phase 3, is a CI job that fails when a PR changes `*.expected.json` without
-  a `golden-update` label.
+  `sed -i`. The backstop, built in phase 3, is a CI job that fails when a PR changes
+  `*.expected.json` without a `golden-update` label.
 
 **Keep the fast tests under about 10 seconds.** If the commit gate gets slow, people start
 skipping it.
@@ -112,8 +112,8 @@ repeated blocks, configurable with `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`), and run o
 | Skill | Purpose |
 |---|---|
 | `kickoff-issue` | Reads the issue, creates the branch, sets the issue to In Progress, checks the issue still matches the code, finds its spec, then hands off to Superpowers |
-| `open-pr` | Runs the tests, runs code review (including spec changes against the decisions they cite, H10) and, on risky diffs, a security review, opens a PR into `main` with a "Review notes" section, then moves the issue to In Review and adds a comment. Its report drafts the merge commit description |
-| `launch-dev-server` | Starts uvicorn with `nohup` so it survives Claude Code's cleanup of background processes. Claude may start it, since it changes nothing outside the machine. It has nothing to run until the phase 4 FastAPI app exists |
+| `open-pr` | Runs the tests, runs code review (including spec changes against the decisions they cite, H10) and, unless the diff is docs-only, a security review, opens a PR into `main` with a "Review notes" section, then moves the issue to In Review and adds a comment. Its report drafts the merge commit description |
+| `launch-dev-server` | Starts uvicorn with `nohup` so it survives Claude Code's cleanup of background processes. Claude may start it. It has nothing to run until the phase 4 FastAPI app exists |
 
 - `kickoff-issue` and `open-pr` mark the start and end of each issue. Superpowers covers
   everything in between.
@@ -122,11 +122,11 @@ repeated blocks, configurable with `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`), and run o
 - `open-pr` reviews the diff itself and treats claims in commit messages or the plan as
   statements to verify, not facts. It reports gaps that affect correctness and skips
   style: a reviewer asked to find problems always finds something.
-- **Security review on risky diffs.** `open-pr` also runs `/security-review` when the
-  diff touches `src/` (email content, prompts, model output, logging, settings),
-  `.claude/settings.json`, `.claude/hooks/`, `.mcp.json`, or `.github/workflows/`. Its
-  findings go in the same Review notes. A docs-only diff skips it, because a review asked
-  to find problems in prose produces noise. **Why:** on EXT-8, a manual security review
+- **Security review on every diff that isn't docs-only.** `open-pr` also runs
+  `/security-review` unless every changed file is under `docs/` or is `README.md`. Its
+  findings go in the same Review notes. The skip is a deny-list, so a file type nobody
+  thought of (a hook config, a secrets baseline, a prompt) is reviewed by default; a
+  review asked to find problems in prose only produces noise. **Why:** on EXT-8, a manual security review
   found two issues that code review missed (EXT-15, EXT-16), and the harness adds checks
   after observed failures.
 - The PR's "Review notes" section records which AI review findings were fixed or
@@ -182,8 +182,10 @@ in CLAUDE.md.
 - **Subagents stage; the human commits.** Superpowers' subagent-driven-development
   commits after each task by default. Here the implementer subagents only stage their
   work. Claude then shows the staged diff, the fast-test result, and the full message,
-  and commits only after the human approves. This has been the practice since EXT-8, and
-  it doesn't depend on whether the ask rule prompts for commits made in the background.
+  and commits only after the human approves. This has been the practice since EXT-8.
+- **Still to verify:** the practice is guidance; the `ask` rule is the enforcement. Whether
+  the rule also prompts for a commit made by a background subagent is untested. If it
+  doesn't, fall back to a PreToolUse hook on `git commit`.
 
 ### H7. The repo's git conventions replace Claude Code's built-in ones
 
@@ -239,7 +241,7 @@ Secrets never enter Claude's context, and the commit is where anything becomes p
 | Risk | Control | Layer |
 |---|---|---|
 | Claude reads `.env` with its file tools | `deny` rules for `.env` and `.env.*` at the root and in any subfolder. Deny rules hold in every permission mode, and also cover shell commands Claude Code recognizes, such as `cat` | Enforced (settings) |
-| Claude reads `.env` through another shell command (`grep`, `source`, an inline script) | The `guard_secrets.py` PreToolUse hook blocks any Bash command that refers to a `.env` file. The committed template will be named `env.example` so it stays readable; it's added with the first code that reads settings (EXT-9) | Enforced (hook) |
+| Claude reads `.env` through another shell command (`grep`, `source`, an inline script) | The `guard_secrets.py` PreToolUse hook blocks any Bash command that refers to a `.env` file. The committed template will be named `env.example` so it stays readable; it's added with the first code that reads settings | Enforced (hook) |
 | A secret typed on the command line is saved as an "always allow" rule in `settings.local.json` | The same hook blocks literal values assigned to secret-like names (`*KEY*`, `*TOKEN*`, `*SECRET*`, `*PASSWORD*`, `DATABASE_URL`) in any form, including `export` and `env`, and passwords embedded in URLs. `deny` rules for the project's key names stay as a first layer in case hooks are off. CLAUDE.md points to `.env` and `railway run` | Enforced (hook + settings) + guidance |
 | A secret is committed | `.gitignore` for `.env*` and `settings.local.json`; `detect-secrets` in pre-commit (H3); CI | Enforced |
 | The YouTrack token in a committed file, or in Claude's environment where any Bash command could print it | `.mcp.json` names a `headersHelper` command, `youtrack-mcp-headers`, that each developer puts on their `PATH`. Claude Code runs it at connect time; it reads the token from the OS keychain and prints the `Authorization` header. The token is never in a file or an environment variable | Enforced by design |
