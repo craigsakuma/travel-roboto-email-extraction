@@ -12,6 +12,9 @@
   task's commit subject only; write the body at commit time from the staged diff.
 - Plans hold the design (interfaces, decisions, test cases as tables of input and expected
   result), not implementation or test code. Code is written test-first during execution.
+- Specs: each epic's first issue writes its spec, with its own decision prefix, and adds
+  it to the overview's spec index. Cite other specs' decisions by ID ("per D3") instead
+  of restating them; a decision changes only in the spec that owns it, in the same PR.
 - Every commit is a human review checkpoint. Before committing, show the staged diff
   summary and the fast-test result, then wait for the human's approval.
 - Commit messages follow Conventional Commits:
