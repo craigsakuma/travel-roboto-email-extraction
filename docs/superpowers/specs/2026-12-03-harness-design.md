@@ -77,7 +77,7 @@ code, tests before implementation, and evidence before claiming something is don
 | Claude permission rules | `ask` before every `git commit` (H6); `deny` reading `.env` and secrets on the command line (H8) | Unreviewed commits; secrets entering Claude's context |
 | Claude `PreToolUse` hooks | `guard_secrets.py` blocks Bash commands that touch `.env` or put secrets on the command line (H8). A second hook blocks Edit/Write on `evals/golden/*.expected.json` and `evals/thresholds.yaml`, and blocks `git commit --no-verify` | The agent "fixing" a test by changing the expected answer, or skipping the commit gate |
 | Claude `SessionStart` hook | Adds the current branch and its YouTrack issue ID to the session context | Starting work without knowing which issue it belongs to |
-| CI on PR | The full test suite | The authoritative check; nobody can skip it |
+| CI on PR | The same pre-commit checks, run with `pre-commit run --all-files`: lint, format, secret scan, and the fast tests. No API keys and no real-model tests (design D6). The `protect-main` ruleset requires it | The authoritative check; nobody can skip it |
 | Eval gate (design D6) | Golden evals with real model calls | Prod |
 
 **How the PreToolUse hook works:**
