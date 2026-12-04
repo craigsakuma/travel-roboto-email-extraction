@@ -30,7 +30,8 @@ memory, settings reference, MCP) and the Claude Code changelog through v2.1.335.
 
 1. `/kickoff-issue EXT-12`: branch, YouTrack status, check the issue still matches the
    code, find the spec (H4).
-2. Superpowers brainstorming → a spec in `docs/superpowers/specs/`.
+2. An epic's first issue writes the epic's spec with Superpowers brainstorming (H10). The
+   epic's other issues start from that spec and go straight to a plan.
 3. Superpowers writing-plans → a task-by-task plan.
 4. Superpowers subagent-driven-development, with test-driven development for each task.
 5. `/open-pr`: tests, AI code review, PR with review notes (H4).
@@ -76,7 +77,7 @@ code, tests before implementation, and evidence before claiming something is don
 | Git pre-commit (pre-commit framework) | ruff check + format, detect-secrets, fast tests (mocked LLM), and from phase 3 the PII scan (H8); a `commit-msg` check for a Conventional Commits subject and, on `ext-<n>-*` branches, a matching `Refs: EXT-<n>` trailer (H7) | The repo, from anyone, human or AI |
 | Claude permission rules | `ask` before every `git commit` (H6); `deny` reading `.env` and secrets on the command line (H8) | Unreviewed commits; secrets entering Claude's context |
 | Claude `PreToolUse` hooks | `guard_secrets.py` blocks Bash commands that touch `.env` or put secrets on the command line (H8). `guard_gates.py` blocks `git commit --no-verify` or `-n` and `-c core.hooksPath` overrides; from phase 3 it also blocks Edit/Write on `evals/golden/*.expected.json` and `evals/thresholds.yaml` | The agent "fixing" a test by changing the expected answer, or skipping the commit gate |
-| Claude `SessionStart` hook | Adds the current branch and its YouTrack issue ID to the session context | Starting work without knowing which issue it belongs to |
+| Claude `SessionStart` hook (planned, EXT-5) | Adds the current branch and its YouTrack issue ID to the session context | Starting work without knowing which issue it belongs to |
 | CI on PR | The same pre-commit checks, run with `pre-commit run --all-files`: lint, format, secret scan, and the fast tests. No API keys and no real-model tests (design D6). The `protect-main` ruleset requires it | The authoritative check; nobody can skip it |
 | Eval gate (design D6) | Golden evals with real model calls | Prod |
 
@@ -89,7 +90,7 @@ code, tests before implementation, and evidence before claiming something is don
 - A `deny` rule alone would block the edit, but the hook also gives Claude that
   explanation.
 - **The Bash loophole:** the agent could still change a file with a shell command like
-  `sed -i`. The backstop is a CI job that fails when a PR changes `*.expected.json` without
+  `sed -i`. The backstop, built in phase 3, is a CI job that fails when a PR changes `*.expected.json` without
   a `golden-update` label.
 
 **Keep the fast tests under about 10 seconds.** If the commit gate gets slow, people start
@@ -104,13 +105,13 @@ check `stop_hook_active` so it doesn't re-block after a retry (Claude Code also 
 repeated blocks, configurable with `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`), and run only when
 `.py` files changed.
 
-### H4. Project skills: three, all started only by the user
+### H4. Project skills: three, two of them started only by the user
 
 | Skill | Purpose |
 |---|---|
 | `kickoff-issue` | Reads the issue, creates the branch, sets the issue to In Progress, checks the issue still matches the code, finds its spec, then hands off to Superpowers |
 | `open-pr` | Runs the tests, runs code review (including spec changes against the decisions they cite, H10), opens a PR into `main` with a "Review notes" section, then moves the issue to In Review and adds a comment. Its report drafts the merge commit description |
-| `launch-dev-server` | Starts uvicorn with `nohup` so it survives Claude Code's cleanup of background processes |
+| `launch-dev-server` | Starts uvicorn with `nohup` so it survives Claude Code's cleanup of background processes. Claude may start it, since it changes nothing outside the machine. It has nothing to run until the phase 4 FastAPI app exists |
 
 - `kickoff-issue` and `open-pr` mark the start and end of each issue. Superpowers covers
   everything in between.
@@ -128,7 +129,7 @@ repeated blocks, configurable with `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`), and run o
 
 ### H5. CLAUDE.md: short, and only what Claude can't see
 
-**Shape:** about 30 lines under `# Commands`, `# Workflow`, `# Conventions`, `# Gotchas`,
+**Shape:** about 40 lines under `# Commands`, `# Workflow`, `# Conventions`, `# Gotchas`,
 following the structure in the Claude Code best-practices docs.
 
 **What goes where:**
@@ -137,7 +138,7 @@ following the structure in the Claude Code best-practices docs.
 |---|---|---|
 | Commands, decisions not visible in code, misleading spots | `CLAUDE.md` | Loaded every session, so it holds only what applies to every task |
 | Rules that must never be broken | Permission rules and hooks (H3) | CLAUDE.md is guidance Claude may decide doesn't apply; settings and hooks always apply |
-| Rules for one area of the code | `.claude/rules/*.md` with `paths:` | Load only when Claude works in those files. `agent.md` covers untrusted email content in `extractor/**` |
+| Rules for one area of the code | `.claude/rules/*.md` with `paths:` | Load only when Claude works in those files. `agent.md` covers untrusted email content in `src/email_extraction/**` |
 | Multi-step procedures | Skills (H4) | Load only when used |
 | Personal preferences | `CLAUDE.local.md` (gitignored) | Not shared with the team |
 
@@ -169,11 +170,11 @@ in CLAUDE.md.
 - **Rejected:** reviewing only at the PR. It fits Superpowers' commit-per-task flow more
   smoothly, but a large PR invites approving work in bulk without reading it.
 - **Cost:** one approval per Superpowers task. Acceptable, since tasks are small.
-- **Known tension:** Superpowers' subagent-driven-development commits after each task. The
-  ask rule settles it the same way every time.
-- **To verify on first use:** that the ask rule also prompts for commits made by
-  subagents, which run in the background by default. If it doesn't, fall back to a
-  PreToolUse hook on `git commit`.
+- **Subagents stage; the human commits.** Superpowers' subagent-driven-development
+  commits after each task by default. Here the implementer subagents only stage their
+  work. Claude then shows the staged diff, the fast-test result, and the full message,
+  and commits only after the human approves. This has been the practice since EXT-8, and
+  it doesn't depend on whether the ask rule prompts for commits made in the background.
 
 ### H7. The repo's git conventions replace Claude Code's built-in ones
 
@@ -183,7 +184,7 @@ in CLAUDE.md.
   ones should be turned off so the two don't compete. Otherwise Claude Code's default
   `Co-Authored-By: <model>` trailer conflicts with the repo's convention.
 - **Tradeoff:** this also drops the git status snapshot at session start. The SessionStart
-  hook (H3) adds back the branch and issue ID.
+  hook (H3, planned in EXT-5) will add back the branch and issue ID.
 
 **Commit message format** (in CLAUDE.md, since the built-in instructions are off):
 
@@ -229,7 +230,7 @@ Secrets never enter Claude's context, and the commit is where anything becomes p
 | Risk | Control | Layer |
 |---|---|---|
 | Claude reads `.env` with its file tools | `deny` rules for `.env` and `.env.*` at the root and in any subfolder. Deny rules hold in every permission mode, and also cover shell commands Claude Code recognizes, such as `cat` | Enforced (settings) |
-| Claude reads `.env` through another shell command (`grep`, `source`, an inline script) | The `guard_secrets.py` PreToolUse hook blocks any Bash command that refers to a `.env` file. The committed template is named `env.example` so it stays readable | Enforced (hook) |
+| Claude reads `.env` through another shell command (`grep`, `source`, an inline script) | The `guard_secrets.py` PreToolUse hook blocks any Bash command that refers to a `.env` file. The committed template will be named `env.example` so it stays readable; it's added with the first code that reads settings (EXT-9) | Enforced (hook) |
 | A secret typed on the command line is saved as an "always allow" rule in `settings.local.json` | The same hook blocks literal values assigned to secret-like names (`*KEY*`, `*TOKEN*`, `*SECRET*`, `*PASSWORD*`, `DATABASE_URL`) in any form, including `export` and `env`, and passwords embedded in URLs. `deny` rules for the project's key names stay as a first layer in case hooks are off. CLAUDE.md points to `.env` and `railway run` | Enforced (hook + settings) + guidance |
 | A secret is committed | `.gitignore` for `.env*` and `settings.local.json`; `detect-secrets` in pre-commit (H3); CI | Enforced |
 | The YouTrack token in a committed file, or in Claude's environment where any Bash command could print it | `.mcp.json` names a `headersHelper` command, `youtrack-mcp-headers`, that each developer puts on their `PATH`. Claude Code runs it at connect time; it reads the token from the OS keychain and prints the `Authorization` header. The token is never in a file or an environment variable | Enforced by design |
