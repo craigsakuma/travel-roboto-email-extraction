@@ -30,6 +30,9 @@ spec.loader.exec_module(guard)
         "git -C /tmp/repo commit -n -m x",
         "git commit -F - <<'EOF'\nfeat: x\nEOF\ngit commit -n -m y",
         "git commit -m fix#12 -n",
+        "git commit -F - <<< 'msg'\ngit commit -n -m y",
+        "git --git-dir .git commit -n -m x",
+        "git --work-tree . commit -n -m x",
     ],
 )
 def test_blocks_no_verify(command):

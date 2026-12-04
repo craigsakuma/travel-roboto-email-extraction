@@ -15,9 +15,10 @@ Scope: this catches what Claude would actually type, not a deliberate disguise. 
 limits, not handled: abbreviated long options (`--no-veri`), `--config-env`, `sh -c`
 scripts, `eval`, git aliases, `GIT_CONFIG_*` variables, a git path or prefix command
 (`/usr/bin/git`, `env X=1 git`), line continuations, long options other than
-`--message` and `--file` whose value contains `-n`, a `<<` inside a quoted message (read
-as a heredoc, so the lines after it go unchecked), and a flag after a redirect
-(`git commit -m x 2>&1 -n`). If the hook can't parse the command
+`--message` and `--file` whose value contains `-n`, a `<<` that isn't a heredoc (inside
+quotes or `$((1<<2))`: read as one, so the lines after it go unchecked, or the command is
+blocked), a message made only of operator characters (`-m ";"` reads as a separator),
+and a flag after a redirect (`git commit -m x 2>&1 -n`). If the hook can't parse the command
 (for example, an unbalanced quote), it blocks (fails closed).
 """
 
@@ -30,7 +31,8 @@ FIX = "Fix the failing check. If the check itself is wrong, stop and tell the us
 NO_VERIFY = f"Blocked: this commit skips the git pre-commit hooks (--no-verify or -n). {FIX}"
 HOOKS_PATH = f"Blocked: this git command overrides core.hooksPath, which turns off the hooks. {FIX}"
 
-HEREDOC = re.compile(r"<<(-?)\s*(['\"]?)(\w+)\2")
+HEREDOC = re.compile(r"(?<!<)<<(?!<)(-?)\s*(['\"]?)(\w+)\2")  # not a `<<<` here-string
+GLOBAL_WITH_VALUE = ("-c", "-C", "--git-dir", "--work-tree", "--namespace")
 MESSAGE_SHORT = "mF"  # short options whose value is a message or message file
 MESSAGE_LONG = ("--message", "--file")
 
@@ -92,8 +94,8 @@ def check_git(words: list[str]) -> str | None:
         if words[index] == "-c" and index + 1 < len(words):
             if words[index + 1].lower().startswith("core.hookspath="):
                 return HOOKS_PATH
-        if words[index] in ("-c", "-C"):
-            index += 1  # these take a value
+        if words[index] in GLOBAL_WITH_VALUE:
+            index += 1  # the value is the next word
         index += 1
     if words[index : index + 1] == ["commit"] and skips_hooks(words[index + 1 :]):
         return NO_VERIFY
