@@ -230,7 +230,7 @@ Secrets never enter Claude's context, and the commit is where anything becomes p
 | Claude reads `.env` through another shell command (`grep`, `source`, an inline script) | The `guard_secrets.py` PreToolUse hook blocks any Bash command that refers to a `.env` file. The committed template is named `env.example` so it stays readable | Enforced (hook) |
 | A secret typed on the command line is saved as an "always allow" rule in `settings.local.json` | The same hook blocks literal values assigned to secret-like names (`*KEY*`, `*TOKEN*`, `*SECRET*`, `*PASSWORD*`, `DATABASE_URL`) in any form, including `export` and `env`, and passwords embedded in URLs. `deny` rules for the project's key names stay as a first layer in case hooks are off. CLAUDE.md points to `.env` and `railway run` | Enforced (hook + settings) + guidance |
 | A secret is committed | `.gitignore` for `.env*` and `settings.local.json`; `detect-secrets` in pre-commit (H3); CI | Enforced |
-| The YouTrack token in a committed file | `.mcp.json` uses `${YOUTRACK_URL}` and `${YOUTRACK_TOKEN}` from the shell environment | Enforced by design |
+| The YouTrack token in a committed file, or in Claude's environment where any Bash command could print it | `.mcp.json` names a `headersHelper` command, `youtrack-mcp-headers`, that each developer puts on their `PATH`. Claude Code runs it at connect time; it reads the token from the OS keychain and prints the `Authorization` header. The token is never in a file or an environment variable | Enforced by design |
 | Prod keys reachable from staging or CI | GitHub Environment secrets released only after the manual prod approval (design D6); separate Railway variables per environment | Enforced (phase 5) |
 
 **Why a hook as well as deny rules:** permission rules match command text by prefix, so
@@ -283,7 +283,8 @@ Everything the harness needs is in the repo, so a clone behaves the same for any
 
 - `.claude/settings.json`: permissions, git attribution, and the Superpowers plugin with
   its marketplace (a clone prompts to install it).
-- `.mcp.json`: YouTrack, with credentials from environment variables.
+- `.mcp.json`: YouTrack. The one piece a developer supplies is the `youtrack-mcp-headers`
+  helper on their `PATH`, because the token belongs in their own keychain, not the repo.
 - `CLAUDE.md`, `.claude/rules/`, `.claude/skills/`.
 - `.gitignore`: covers secrets and personal files without relying on anyone's global git
   excludes.

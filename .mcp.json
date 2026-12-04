@@ -2,10 +2,8 @@
   "mcpServers": {
     "youtrack": {
       "type": "http",
-      "url": "${YOUTRACK_URL}/mcp",
-      "headers": {
-        "Authorization": "Bearer ${YOUTRACK_TOKEN}"
-      }
+      "url": "https://travelroboto.youtrack.cloud/mcp",
+      "headersHelper": "youtrack-mcp-headers"
     }
   }
 }
