@@ -186,7 +186,7 @@ going wrong: a hung call, a stalled provider, a loop.
 | Guardrail | Value | Where |
 |---|---|---|
 | Extraction rounds | 2 (the first pass and one retry) | Config |
-| Per-LLM-call timeout | 60 s | Config, set by the factory |
+| Per-LLM-call timeout | 60 s | Config. The factory sets it as the provider's HTTP timeout, which applies per attempt; the graph also wraps each call in a 60 s limit, so retries can't stretch one call |
 | Whole-graph timeout | 180 s | Config, around the graph call |
 | Provider retries on transient errors (rate limits, overloads) | 2 | The chat model's own `max_retries`, set by the factory; no retry code of ours |
 
