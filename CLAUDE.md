@@ -8,7 +8,8 @@
 # Workflow
 - Issues live in YouTrack project EXT. Specs and plans live in docs/superpowers/.
 - Start an issue with /kickoff-issue and finish with /open-pr.
-- Plans: commit the plan as the issue branch's first commit, before any code. Give each
+- Plans: commit the spec (if the issue writes one) and then the plan as the issue branch's
+  first commits, before any code. An issue that only writes a spec needs no plan. Give each
   task's commit subject only; write the body at commit time from the staged diff.
 - Plans hold the design (interfaces, decisions, test cases as tables of input and expected
   result), not implementation or test code. Code is written test-first during execution.

@@ -328,6 +328,7 @@ stale citation can be caught.
 | Drift | Check | Layer |
 |---|---|---|
 | A spec missing from the index, or an index row naming a missing file | `tests/harness/test_spec_index.py` | Fast tests (pre-commit and CI, H3) |
+| A spec or plan in a subfolder, where the other checks wouldn't see it | Same test | Fast tests |
 | Two specs defining the same ID, or the same prefix | Same test | Fast tests |
 | A spec or plan citing an ID no spec defines (renumbered or removed) | Same test | Fast tests |
 | Two specs disagreeing in substance | `open-pr` review: a diff that touches `docs/superpowers/` is checked against the decisions it cites, and a conflict is fixed in the owning spec in the same PR | Review (H4) |

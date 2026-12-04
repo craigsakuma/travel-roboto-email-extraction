@@ -43,6 +43,11 @@ def find_drift(docs: Path) -> list[str]:
     specs = sorted((docs / "specs").glob("*.md"))
     problems = []
 
+    for folder in (docs / "specs", docs / "plans"):  # flat, so no file escapes the checks
+        for path in sorted(folder.rglob("*.md")):
+            if path.parent != folder:
+                problems.append(f"{path.relative_to(docs)}: move it up; {folder.name}/ is flat")
+
     listed = index_names((docs / "specs" / OVERVIEW).read_text())
     if listed is None:
         problems.append(f"{OVERVIEW}: no '## Spec index' section")
@@ -128,6 +133,16 @@ def test_dangling_reference_in_plan(tmp_path):
     problems = find_drift(docs)
     assert len(problems) == 1
     assert "plan.md" in problems[0] and "C7" in problems[0]
+
+
+def test_file_in_subfolder(tmp_path):
+    docs = make_docs(tmp_path, [], {})
+    write(docs / "specs" / "phase2" / "core.md", "### C1. Fields\n")
+    write(docs / "plans" / "old" / "plan.md", "Per D1.\n")
+    problems = find_drift(docs)
+    assert len(problems) == 2
+    assert any("phase2/core.md" in problem for problem in problems)
+    assert any("old/plan.md" in problem for problem in problems)
 
 
 def test_look_alikes_are_not_flagged(tmp_path):
