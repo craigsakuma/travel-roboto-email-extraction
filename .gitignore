@@ -8,6 +8,9 @@
 .claude/settings.local.json
 CLAUDE.local.md
 
+# Superpowers scratch files (progress ledger, task briefs, review packages)
+.superpowers/
+
 # Python
 .venv/
 __pycache__/
